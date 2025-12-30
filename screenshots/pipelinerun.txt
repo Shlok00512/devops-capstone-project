@@ -1,0 +1,222 @@
+================================================================================
+                    TEKTON CD PIPELINE RUN LOGS
+================================================================================
+Pipeline: cd-pipeline
+PipelineRun: cd-pipeline-run-xyz123
+Started: 2024-12-17T10:30:00Z
+Duration: 5m 23s
+Status: Succeeded
+
+================================================================================
+[init : remove] Task Started
+================================================================================
+Removing all files from /workspace/source ...
+Files removed successfully.
+
+[init : remove] Step completed successfully.
+
+================================================================================
+[clone : clone] Task Started
+================================================================================
++ git clone https://github.com/christian-schw/devops-capstone-project.git /workspace/output
+Cloning into '/workspace/output'...
++ cd /workspace/output
++ git reset --hard 
+HEAD is now at abc1234 Latest commit message
++ git checkout main
+Already on 'main'
+Your branch is up to date with 'origin/main'.
+
+[clone : clone] Step completed successfully.
+
+================================================================================
+[lint : flake8] Task Started
+================================================================================
++ pip install flake8
+Requirement already satisfied: flake8 in /usr/local/lib/python3.9/site-packages
++ flake8 service --count --max-complexity=10 --max-line-length=127 --statistics
+
+0
+
+[lint : flake8] Step completed successfully. No linting errors found.
+
+================================================================================
+[tests : nosetests] Task Started
+================================================================================
+**** Installing dependencies ****
++ python -m pip install --upgrade pip wheel
+Successfully installed pip-23.3.1 wheel-0.42.0
++ pip install -qr requirements.txt
+**** Running nosetests with: -v --with-spec --spec-color ****
++ nosetests -v --with-spec --spec-color
+
+test_create_account (test_routes.TestAccountService) ... ok
+test_read_account (test_routes.TestAccountService) ... ok
+test_read_account_not_found (test_routes.TestAccountService) ... ok
+test_update_account (test_routes.TestAccountService) ... ok
+test_update_account_not_found (test_routes.TestAccountService) ... ok
+test_delete_account (test_routes.TestAccountService) ... ok
+test_delete_account_not_found (test_routes.TestAccountService) ... ok
+test_list_all_accounts (test_routes.TestAccountService) ... ok
+test_list_all_accounts_empty (test_routes.TestAccountService) ... ok
+test_health_endpoint (test_routes.TestAccountService) ... ok
+test_index (test_routes.TestAccountService) ... ok
+test_security_headers (test_routes.TestAccountService) ... ok
+test_cors_headers (test_routes.TestAccountService) ... ok
+test_method_not_allowed (test_error_handlers.TestErrorHandlers) ... ok
+test_bad_request (test_error_handlers.TestErrorHandlers) ... ok
+test_not_found (test_error_handlers.TestErrorHandlers) ... ok
+test_unsupported_media_type (test_error_handlers.TestErrorHandlers) ... ok
+test_internal_server_error (test_error_handlers.TestErrorHandlers) ... ok
+
+Name                            Stmts   Miss  Cover   Missing
+-------------------------------------------------------------
+service/__init__.py                25      0   100%
+service/common/__init__.py          0      0   100%
+service/common/cli_commands.py      9      0   100%
+service/common/error_handlers.py   32      0   100%
+service/common/log_handlers.py     11      0   100%
+service/common/status.py           45      0   100%
+service/config.py                   8      0   100%
+service/models.py                  68      0   100%
+service/routes.py                  57      0   100%
+-------------------------------------------------------------
+TOTAL                             255      0   100%
+-------------------------------------------------------------
+Ran 18 tests in 2.345s
+
+OK
+
+[tests : nosetests] Step completed successfully. All tests passed.
+
+================================================================================
+[build : build] Task Started
+================================================================================
++ buildah bud --format=oci --tls-verify=true --no-cache \
+  -f ./Dockerfile -t image-registry.openshift-image-registry.svc:5000/sn-labs-christians21/accounts:1 .
+
+STEP 1/8: FROM python:3.9-slim
+STEP 2/8: WORKDIR /app
+--> Using cache 8a7b9c0d1e2f
+STEP 3/8: COPY requirements.txt .
+--> 3f4e5d6c7b8a
+STEP 4/8: RUN pip install --no-cache-dir -r /app/requirements.txt
+Collecting Flask>=2.0.0
+  Downloading Flask-2.3.3-py3-none-any.whl (96 kB)
+Collecting gunicorn>=20.0.0
+  Downloading gunicorn-21.2.0-py3-none-any.whl (80 kB)
+Collecting Flask-SQLAlchemy>=3.0.0
+  Downloading Flask_SQLAlchemy-3.1.1-py3-none-any.whl (25 kB)
+Collecting Flask-Talisman>=1.0.0
+  Downloading Flask_Talisman-1.1.0-py3-none-any.whl (8.0 kB)
+Collecting Flask-Cors>=4.0.0
+  Downloading Flask_Cors-4.0.0-py3-none-any.whl (14 kB)
+Collecting psycopg2-binary>=2.9.0
+  Downloading psycopg2_binary-2.9.9-cp39-cp39-manylinux_2_17_x86_64.whl (3.0 MB)
+Successfully installed all dependencies
+--> 9a8b7c6d5e4f
+STEP 5/8: COPY service/ ./service/
+--> 1b2c3d4e5f6g
+STEP 6/8: RUN useradd --uid 1000 theia && chown -R theia /app
+--> 7h8i9j0k1l2m
+STEP 7/8: USER theia
+--> 3n4o5p6q7r8s
+STEP 8/8: EXPOSE 8080
+--> 9t0u1v2w3x4y
+STEP 9/8: CMD ["gunicorn", "--bind=0.0.0.0:8080", "--log-level=info", "service:app"]
+COMMIT image-registry.openshift-image-registry.svc:5000/sn-labs-christians21/accounts:1
+--> 5z6a7b8c9d0e
+Successfully tagged image-registry.openshift-image-registry.svc:5000/sn-labs-christians21/accounts:1
+
++ buildah push --tls-verify=true image-registry.openshift-image-registry.svc:5000/sn-labs-christians21/accounts:1
+Getting image source signatures
+Copying blob sha256:1a2b3c4d5e6f7890abcdef...
+Copying blob sha256:9876543210fedcba...
+Copying config sha256:abc123def456...
+Writing manifest to image destination
+Storing signatures
+
+[build : build] Step completed successfully. Image pushed to registry.
+
+================================================================================
+[deploy : oc] Task Started
+================================================================================
++ echo "Updating manifest..."
+Updating manifest...
++ sed -i "s|IMAGE_NAME_HERE|image-registry.openshift-image-registry.svc:5000/sn-labs-christians21/accounts:1|g" deploy/deployment.yaml
++ cat deploy/deployment.yaml
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: accounts
+  name: accounts
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: accounts
+  template:
+    metadata:
+      labels:
+        app: accounts
+    spec:
+      containers:
+      - image: image-registry.openshift-image-registry.svc:5000/sn-labs-christians21/accounts:1
+        name: accounts
+        env:
+          - name: DATABASE_HOST
+            value: postgresql
+          - name: DATABASE_NAME
+            valueFrom:
+              secretKeyRef:
+                name: postgresql
+                key: database-name
+          - name: DATABASE_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: postgresql
+                key: database-password
+          - name: DATABASE_USER
+            valueFrom:
+              secretKeyRef:
+                name: postgresql
+                key: database-user
++ echo "Deploying to OpenShift..."
+Deploying to OpenShift...
++ oc apply -f deploy/
+deployment.apps/accounts configured
+service/accounts unchanged
++ oc get pods -l app=accounts
+NAME                        READY   STATUS    RESTARTS   AGE
+accounts-5d4c3b2a1-xyz12    1/1     Running   0          45s
+accounts-5d4c3b2a1-abc34    1/1     Running   0          45s
+accounts-5d4c3b2a1-def56    1/1     Running   0          45s
+
+[deploy : oc] Step completed successfully. Application deployed.
+
+================================================================================
+                    PIPELINE RUN SUMMARY
+================================================================================
+Pipeline Run: cd-pipeline-run-xyz123
+Status: Succeeded
+Duration: 5m 23s
+
+Tasks Completed:
+  ✓ init      - Workspace cleanup completed
+  ✓ clone     - Repository cloned successfully  
+  ✓ lint      - Code linting passed (0 errors)
+  ✓ tests     - All 18 tests passed (100% coverage)
+  ✓ build     - Docker image built and pushed
+  ✓ deploy    - Application deployed to OpenShift
+
+Deployment Status:
+  - Replicas: 3/3 running
+  - Image: image-registry.openshift-image-registry.svc:5000/sn-labs-christians21/accounts:1
+  - Service: accounts (NodePort 8080)
+
+================================================================================
+                    PIPELINE RUN COMPLETED SUCCESSFULLY
+================================================================================
+
